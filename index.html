@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>续写 · 共写故事</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 背景纹理层 -->
+  <div class="bg-texture" aria-hidden="true"></div>
+
+  <!-- API Key 首次设置弹层 -->
+  <div id="keyModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h2>先填一下 DeepSeek API Key</h2>
+      <p class="modal-desc">只填这一次，之后会记住。Key 只存在你的浏览器本地，不会上传到任何服务器。</p>
+      <input id="keyInput" type="password" placeholder="sk-..." autocomplete="off" />
+      <div class="modal-actions">
+        <button id="keySaveBtn" class="btn-primary">保存并开始</button>
+      </div>
+      <p id="keyError" class="error-text hidden"></p>
+    </div>
+  </div>
+
+  <!-- 梗概确认弹层 -->
+  <div id="premiseModal" class="modal-overlay hidden">
+    <div class="modal-card wide">
+      <h2>故事梗概</h2>
+      <p class="modal-desc">可以逐项修改，确认后生成第一章。</p>
+      <div class="premise-fields">
+        <label>标题<input id="pTitle" type="text" /></label>
+        <label>一句话核心<input id="pCore" type="text" /></label>
+        <label>三幕走向<textarea id="pActs" rows="3"></textarea></label>
+        <label>主要角色<textarea id="pChars" rows="3"></textarea></label>
+        <label>基调<input id="pTone" type="text" /></label>
+      </div>
+      <div class="modal-actions">
+        <button id="premiseRetryBtn" class="btn-ghost">换一批</button>
+        <button id="premiseConfirmBtn" class="btn-primary">确认，写第一章</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主布局 -->
+  <div class="app-shell">
+    <!-- 左侧：故事树 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <span class="brand">续写</span>
+        <button id="newStoryBtn" class="icon-btn" title="新故事">＋</button>
+      </div>
+      <div class="story-tree" id="storyTree"></div>
+      <div class="sidebar-foot">
+        <button id="exportMdBtn" class="btn-ghost small">导出 MD</button>
+        <button id="exportJsonBtn" class="btn-ghost small">导出 JSON</button>
+        <label class="btn-ghost small import-label">
+          导入
+          <input id="importFile" type="file" accept=".json,.md" hidden />
+        </label>
+      </div>
+    </aside>
+
+    <!-- 中间：正文区 -->
+    <main class="main-area">
+      <!-- 空状态：关键词起头 -->
+      <section id="emptyState" class="empty-state">
+        <h1 class="empty-title">从几个关键词开始</h1>
+        <p class="empty-sub">AI 先写一个梗概，你确认后再动笔。</p>
+        <div class="keyword-box">
+          <input id="keywordInput" type="text" placeholder="比如：雨夜、旧书店、一封没寄出的信" />
+          <button id="keywordGoBtn" class="btn-primary">生成梗概</button>
+        </div>
+        <div class="keyword-samples" id="keywordSamples"></div>
+      </section>
+
+      <!-- 正文流 -->
+      <section id="storyStream" class="story-stream hidden"></section>
+
+      <!-- 分支选择区（两段续写） -->
+      <section id="branchArea" class="branch-area hidden">
+        <div class="branch-axis" id="branchAxis"></div>
+        <div class="branch-cards" id="branchCards"></div>
+      </section>
+    </main>
+
+    <!-- 右侧：故事记忆抽屉 -->
+    <aside class="memory-drawer hidden" id="memoryDrawer">
+      <div class="drawer-head">
+        <h3>故事记忆</h3>
+        <button id="memoryCloseBtn" class="icon-btn">×</button>
+      </div>
+      <div class="drawer-body">
+        <section class="mem-block">
+          <h4>角色卡</h4>
+          <div id="memCharacters"></div>
+          <button id="addCharBtn" class="btn-ghost small">＋ 角色</button>
+        </section>
+        <section class="mem-block">
+          <h4>世界状态</h4>
+          <div id="memWorld"></div>
+        </section>
+        <section class="mem-block">
+          <h4>伏笔清单</h4>
+          <div id="memForeshadow"></div>
+        </section>
+        <section class="mem-block">
+          <h4>文风约定</h4>
+          <div id="memStyle"></div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 底部输入区 -->
+  <footer class="composer" id="composer">
+    <div class="composer-settings">
+      <label class="setting-item">
+        续写字数
+        <input id="wordCountInput" type="number" min="300" max="2000" step="100" value="800" />
+      </label>
+      <label class="setting-item checkbox">
+        <input id="singleBranchToggle" type="checkbox" />
+        只要一段
+      </label>
+      <button id="memoryOpenBtn" class="btn-ghost small">故事记忆</button>
+    </div>
+    <div class="composer-row">
+      <input id="intentInput" type="text" placeholder="接下来你想发生什么？（可跳过）" />
+      <button id="intentSendBtn" class="btn-primary">续写</button>
+    </div>
+    <div class="composer-hints" id="composerHints">
+      <span class="hint-chip">让某人出现</span>
+      <span class="hint-chip">制造一个误会</span>
+      <span class="hint-chip">推进到某个场景</span>
+      <span class="hint-chip skip">跳过，顺着写</span>
+    </div>
+  </footer>
+
+  <!-- 全局轻提示 -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="api.js"></script>
+  <script src="store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
